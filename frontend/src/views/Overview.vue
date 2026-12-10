@@ -15,6 +15,9 @@
         <strong class="stat-value">{{ card.value }}</strong>
       </article>
     </div>
+
+    <RepairTodoList ref="todoListRef" source="overview" />
+
     <table class="data-table">
       <thead>
         <tr><th>业务模块</th><th>记录总数</th><th>待处理</th><th>异常量</th></tr>
@@ -35,18 +38,21 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 
-import { loadOverview } from '@/api/local-service'
+import RepairTodoList from '@/components/RepairTodoList.vue'
+import { loadOverview } from '@/api/overview-service'
 import type { OverviewResult } from '@/data/types'
 
 const cards = ref<OverviewResult['cards']>([])
 const moduleRows = ref<OverviewResult['modules']>([])
+const todoListRef = ref<InstanceType<typeof RepairTodoList> | null>(null)
 
 function refresh() {
   const payload = loadOverview()
   cards.value = payload.cards
   moduleRows.value = payload.modules
+  todoListRef.value?.refresh()
 }
 
 onMounted(refresh)

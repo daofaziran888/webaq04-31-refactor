@@ -36,6 +36,16 @@ export function allRows(): Record<string, EntryRow[]> {
   return cache
 }
 
+// 其它标签页/窗口写入条目后，本窗口的内存缓存按最新 localStorage 刷新，
+// 保证「后一窗口办理 F-200」与前一窗口的 F-100 确认互不覆盖且都可读到。
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (event.key === STORAGE_KEY) {
+      cache = readStorage()
+    }
+  })
+}
+
 export function listRows(key: string): EntryRow[] {
   return allRows()[key] ?? []
 }

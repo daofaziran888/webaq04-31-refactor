@@ -26,6 +26,9 @@
       </article>
     </div>
 
+    <!-- 跨模块抢修待办（与运营概览共用同一导航写法，办理仍跳转故障定位） -->
+    <RepairTodoList ref="todoListRef" source="cross-module" />
+
     <!-- 1. 杆塔归属区段 -->
     <details open class="flow-section">
       <summary>杆塔 → 区段 归属关联</summary>
@@ -68,16 +71,28 @@
       <summary>故障定位 → 抢修记录 抢修链</summary>
       <table class="data-table">
         <thead>
-          <tr><th>故障区段</th><th>断点距离</th><th>抢修方案</th><th>故障清除</th></tr>
+          <tr><th>故障区段</th><th>断点距离</th><th>抢修方案</th><th>故障清除</th><th>抢修待办</th></tr>
         </thead>
         <tbody>
           <tr v-for="(item, i) in data.faultRecoverChains" :key="i" :class="{ 'cleared-row': item.faultCleared }">
             <td>{{ item.faultRow['区段编号'] ?? '—' }}</td>
-            <td>{{ item.faultRow['断点距离'] ?? '—' }}</td>
+            <td data-testid="chain-breakpoint">{{ item.faultRow['断点距离'] ?? '—' }}</td>
             <td>{{ item.recoverPlan || '未安排抢修' }}</td>
             <td>{{ item.faultCleared ? '已清除' : '未清除' }}</td>
+            <td>
+              <RouterLink
+                v-if="chainTodo(item.faultRow)"
+                class="link chain-todo-link"
+                :to="repairTodoLocation(chainTodo(item.faultRow)!, 'cross-module')"
+                :data-testid="`chain-todo-${chainTodo(item.faultRow)!.code}`"
+                :data-receipt="chainTodo(item.faultRow)!.receiptId"
+              >
+                {{ chainTodo(item.faultRow)!.code }} 待办
+              </RouterLink>
+              <span v-else>—</span>
+            </td>
           </tr>
-          <tr v-if="!data.faultRecoverChains.length"><td colspan="4" class="empty-state">暂无故障数据</td></tr>
+          <tr v-if="!data.faultRecoverChains.length"><td colspan="5" class="empty-state">暂无故障数据</td></tr>
         </tbody>
       </table>
     </details>
@@ -261,12 +276,29 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
 import { buildCrossModuleDashboard, type CrossModuleDashboard } from '@/domain/cross-module'
+import RepairTodoList from '@/components/RepairTodoList.vue'
+import { buildRepairTodos, repairTodoLocation, type RepairTodo } from '@/navigation/repair-entries'
+import type { EntryRow } from '@/data/types'
 
 const data = ref<CrossModuleDashboard>(buildCrossModuleDashboard())
+const todoListRef = ref<InstanceType<typeof RepairTodoList> | null>(null)
+const todoByFaultId = ref<Map<number, RepairTodo>>(new Map())
+
+function refreshTodos() {
+  todoByFaultId.value = new Map(buildRepairTodos().map((todo) => [todo.faultId, todo]))
+}
+
+function chainTodo(row: EntryRow): RepairTodo | undefined {
+  return todoByFaultId.value.get(Number(row.id))
+}
 
 function refresh() {
   data.value = buildCrossModuleDashboard()
+  refreshTodos()
+  todoListRef.value?.refresh()
 }
+
+refreshTodos()
 
 const totalLinks = computed(() => {
   let count = 0
@@ -307,6 +339,7 @@ const anomalySummary = computed(() => [
 
 onMounted(() => {
   data.value = buildCrossModuleDashboard()
+  refreshTodos()
 })
 </script>
 
@@ -362,5 +395,9 @@ onMounted(() => {
 }
 .error-text {
   color: #b42318;
+}
+.chain-todo-link {
+  white-space: nowrap;
+  font-weight: 600;
 }
 </style>

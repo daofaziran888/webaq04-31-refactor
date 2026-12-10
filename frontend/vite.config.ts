@@ -19,5 +19,7 @@ export default defineConfig({
     outDir: 'dist',
     rollupOptions: { input: { app: 'index.html', desk: 'desk.html' } },
     sourcemap: false,
+    // 目标浏览器为现代 Chromium，原生支持 modulepreload；关掉 polyfill 以保持概览首屏脚本精简。
+    modulePreload: { polyfill: false },
   },
 })
